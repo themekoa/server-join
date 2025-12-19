@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MCBE Server Status</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --bg:#0b0b0b;
+  --card:#111;
+  --accent:#f5d76e;
+  --soft:rgba(245,215,110,.35);
+  --text:#f5f5f5;
+  --muted:#999;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  height:100vh;
+  background:radial-gradient(circle,rgba(245,215,110,.08),transparent 60%),var(--bg);
+  font-family:"Courier New",monospace;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.card{
+  width:360px;
+  background:linear-gradient(180deg,#151515,#0c0c0c);
+  border:1px solid var(--soft);
+  border-radius:14px;
+  padding:26px;
+  box-shadow:0 0 30px rgba(245,215,110,.15);
+  position:relative;
+}
+
+.card::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,.03),
+    rgba(255,255,255,.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events:none;
+  border-radius:14px;
+}
+
+h1{
+  margin:0 0 18px;
+  text-align:center;
+  color:var(--accent);
+  letter-spacing:1px;
+}
+
+label{
+  font-size:12px;
+  color:var(--muted);
+}
+
+input{
+  width:100%;
+  margin:6px 0 14px;
+  padding:10px;
+  background:#0a0a0a;
+  border:1px solid #222;
+  border-radius:8px;
+  color:var(--text);
+  font-family:inherit;
+}
+
+input:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+
+button{
+  width:100%;
+  padding:11px;
+  background:transparent;
+  border:1px solid var(--accent);
+  color:var(--accent);
+  border-radius:10px;
+  font-family:inherit;
+  cursor:pointer;
+  letter-spacing:1px;
+}
+
+button:hover{
+  background:var(--accent);
+  color:#000;
+  box-shadow:0 0 15px var(--soft);
+}
+
+.status{
+  margin-top:16px;
+  font-size:13px;
+  line-height:1.6;
+}
+
+.ok{color:#22c55e}
+.bad{color:#ef4444}
+
+.footer{
+  margin-top:12px;
+  text-align:center;
+  font-size:11px;
+  opacity:.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h1>MCBE STATUS</h1>
+
+  <label>SERVER IP</label>
+  <input id="ip" placeholder="play.example.net">
+
+  <label>PORT (optional)</label>
+  <input id="port" placeholder="19132">
+
+  <button onclick="checkServer()">CHECK SERVER</button>
+  <button style="margin-top:10px" onclick="joinServer()">JOIN SERVER</button>
+
+  <div id="output" class="status"></div>
+
+  <div class="footer">Bedrock public status fetch</div>
+</div>
+
+<script>
+async function checkServer(){
+  const ip = document.getElementById("ip").value.trim();
+  let port = document.getElementById("port").value.trim();
+  if(!ip){alert("Enter IP");return;}
+  if(!port) port="19132";
+
+  const out=document.getElementById("output");
+  out.innerHTML="Fetching server info...";
+
+  try{
+    const res = await fetch(`https://api.mcsrvstat.us/bedrock/2/${ip}:${port}`);
+    const data = await res.json();
+
+    if(!data.online){
+      out.innerHTML='<span class="bad">OFFLINE</span>';
+      return;
+    }
+
+    out.innerHTML=`
+<span class="ok">ONLINE</span><br>
+Players: ${data.players?.online ?? "?"}/${data.players?.max ?? "?"}<br>
+Version: ${data.version ?? "Unknown"}<br>
+Edition: Bedrock<br>
+MOTD: ${data.motd?.clean?.join(" ") ?? "None"}<br>
+Software: ${data.software ?? "Unknown"}
+`;
+  }catch(e){
+    out.innerHTML='<span class="bad">ERROR FETCHING DATA</span>';
+  }
+}
+
+function joinServer(){
+  const ip=document.getElementById("ip").value.trim();
+  let port=document.getElementById("port").value.trim();
+  if(!ip){alert("Enter IP");return;}
+  if(!port) port="19132";
+
+  window.location.href=`minecraft://?addExternalServer=Web|${ip}:${port}`;
+}
+</script>
+
+</body>
+</html>
